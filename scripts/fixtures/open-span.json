@@ -1,0 +1,11 @@
+[
+ {"name": "agent", "context": {"trace_id": "0xabababababababababababababababab", "span_id": "0x2222222222222222"}, "parent_id": null,
+  "start_time": "2026-11-28T10:00:00.000000Z", "end_time": null, "status": {"status_code": "UNSET"},
+  "attributes": {"openinference.span.kind": "AGENT"}},
+ {"name": "llm", "context": {"trace_id": "0xabababababababababababababababab", "span_id": "0x3333333333333333"}, "parent_id": "0x2222222222222222",
+  "start_time": "2026-11-28T10:00:00.250000Z", "end_time": "2026-11-28T10:00:01.500000Z", "status": {"status_code": "OK"},
+  "attributes": {"openinference.span.kind": "LLM"}},
+ {"resourceSpans": [{"scopeSpans": [{"spans": [
+  {"traceId": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd", "spanId": "4444444444444444", "name": "otlp-open", "startTimeUnixNano": "1795860000000000000"}
+ ]}]}]}
+]

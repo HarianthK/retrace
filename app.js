@@ -33,7 +33,7 @@ function parseLoose(text) {
 }
 
 const hex = (v) => (typeof v === "string" ? v.replace(/^0x/, "") : v == null ? null : String(v))
-const nanos = (v) => Number(BigInt(v) / 1000000n)
+const nanos = (v) => (v == null || v === "" ? NaN : Number(BigInt(v) / 1000000n))
 const when = (v) => (typeof v === "string" && /^\d+$/.test(v) ? nanos(v) : typeof v === "number" ? v : Date.parse(v))
 
 // OTLP attribute values are wrapped as {stringValue: ...}; unwrap them.
@@ -193,6 +193,7 @@ function el(tag, attrs = {}, ...children) {
   return node
 }
 
+const took = (s) => (s.open ? "not ended" : ms(s.end - s.start))
 const ms = (n) => (n < 1000 ? `${Math.round(n)} ms` : `${(n / 1000).toFixed(2)} s`)
 const kindOf = (s) => (s.attrs["openinference.span.kind"] || "SPAN").toUpperCase()
 // The total if recorded, else prompt plus completion if both are; null when the span has none.
@@ -226,7 +227,9 @@ function traceSum(list, of) {
 const usage = (list) => { const t = traceSum(list, tokensOf), c = traceSum(list, costOf); return `${t ? `, ${t.toLocaleString("en")} tokens` : ""}${c ? `, ${dollars(c)}` : ""}` }
 
 function showTrace(id, list) {
-  const t0 = Math.min(...list.map((s) => s.start)), t1 = Math.max(...list.map((s) => s.end))
+  // A span exported while still running has no end; it is drawn up to the last moment the trace knows.
+  const t0 = Math.min(...list.map((s) => s.start)), t1 = Math.max(...list.map((s) => (s.open ? s.start : s.end)))
+  for (const s of list) if (s.open) s.end = t1
   const total = Math.max(1, t1 - t0)
   const byParent = new Map()
   for (const s of list) { const k = list.some((x) => x.id === s.parentId) ? s.parentId : null; if (!byParent.has(k)) byParent.set(k, []); byParent.get(k).push(s) }
@@ -244,7 +247,7 @@ function showTrace(id, list) {
     const row = el("div", { class: "span", style: `padding-left:${6 + depth * 16}px`, onclick: () => select(s) },
       el("span", { class: "kind", style: `background:${KIND_COLOR[kind] || "var(--other)"}`, text: kind }),
       el("span", { class: "name" }, s.status === "ERROR" ? el("b", { text: "! " }) : "", s.name),
-      el("span", { class: "time", text: ms(s.end - s.start) }),
+      el("span", { class: "time", text: took(s) }),
       el("div", { class: "bar" }, el("i", { style: `left:${((s.start - t0) / total) * 100}%; width:${Math.max(0.5, ((s.end - s.start) / total) * 100)}%` })),
     )
     row.dataset.id = s.id
@@ -291,7 +294,7 @@ function select(s) {
   for (const row of tree.children) row.classList.toggle("on", row.dataset.id === s?.id)
   if (!s) { detail.replaceChildren(el("h2", { text: "Pick a span" })); return }
   const a = s.attrs
-  const facts = [[kindOf(s), "kind"], [ms(s.end - s.start), "took"], [s.status, "status"]]
+  const facts = [[kindOf(s), "kind"], [took(s), "took"], [s.status, "status"]]
   if (a["llm.model_name"]) facts.push([a["llm.model_name"], a["llm.provider"] ? `model, ${a["llm.provider"]}` : "model"])
   if (["prompt", "completion", "total"].some((k) => a[`llm.token_count.${k}`] != null)) facts.push([`${a["llm.token_count.prompt"] ?? "?"} + ${a["llm.token_count.completion"] ?? "?"} = ${tokensOf(s) ?? "?"}`, "tokens, in + out"])
   if (costOf(s) != null) facts.push([dollars(costOf(s)), a["llm.cost.prompt"] != null && a["llm.cost.completion"] != null ? `cost, ${dollars(Number(a["llm.cost.prompt"]))} in + ${dollars(Number(a["llm.cost.completion"]))} out` : "cost"])
@@ -344,6 +347,7 @@ function load(texts, label) {
         if (!s.id || !s.traceId || seen.has(s.traceId + s.id)) continue
         seen.add(s.traceId + s.id)
         fromGenAI(s.attrs)
+        s.open = !Number.isFinite(s.end)
         spans.push(s)
       }
     } catch (err) { problems.push(files.length > 1 ? `file ${i + 1}: ${err.message}` : err.message) }

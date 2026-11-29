@@ -295,3 +295,16 @@ $0.00000015.
 `node scripts/check.mjs scripts/fixtures/small-costs.json --title "$0.50" --facts "$0.00000015cost"`
 fails before and passes after, and every sample and fixture prints the same
 title as before.
+
+## Spans that never ended
+
+A span exported while still running has no end: `end_time: null` in an SDK
+or Phoenix export, or no `endTimeUnixNano` in OTLP. In the SDK form the end
+became NaN, so the trace header read "NaN ms" and every bar lost its width.
+In OTLP, `BigInt(undefined)` threw, and the whole file failed to load. Now a
+span with no end is marked open. It is drawn up to the last moment the trace
+knows of (the latest end, or the latest start), and its time reads "not
+ended" in the tree and in the detail pane. `scripts/fixtures/open-span.json`
+has an open root over a finished child, plus an open OTLP span. Run as
+`--title "2 spans, 1.50 s" --facts "not ended" --rows 2 --traces otlp-open`,
+it passes; the old code loads nothing from that file.
