@@ -1,5 +1,5 @@
 // Serves the folder, opens the page in headless Chrome, loads a sample file, prints what was rendered.
-// Run: node scripts/check.mjs [samples/weather-agent.json ...] [--title "209 tokens"] [--rows 5] [--traces "167 tokens"] [--messages "get_weather"] [--facts "131 + 16"] [--headings "Tools offered (1)"] [--exception "KeyError"]
+// Run: node scripts/check.mjs [samples/weather-agent.json ...] [--title "209 tokens"] [--rows 5] [--traces "167 tokens"] [--messages "get_weather"] [--facts "131 + 16"] [--headings "Tools offered (1)"] [--exception "KeyError"] [--paste]
 import { spawn } from "node:child_process"
 import http from "node:http"
 import { existsSync, readFileSync } from "node:fs"
@@ -18,6 +18,8 @@ const wantFacts = args.includes("--facts") ? args.splice(args.indexOf("--facts")
 const wantHeadings = args.includes("--headings") ? args.splice(args.indexOf("--headings"), 2)[1] : null
 // --exception: the first span marked as an error must show an Exception section containing the text.
 const wantException = args.includes("--exception") ? args.splice(args.indexOf("--exception"), 2)[1] : null
+// --paste: the first file goes in as pasted text instead of a drop, and a paste into the find box must not load.
+const viaPaste = args.includes("--paste") ? (args.splice(args.indexOf("--paste"), 1), true) : false
 // --rows N: the first trace's tree must show exactly N spans.
 const wantRows = args.includes("--rows") ? Number(args.splice(args.indexOf("--rows"), 2)[1]) : null
 // Each file is read here, from any path, so a file outside this folder works and a missing
@@ -44,7 +46,8 @@ const send = (method, params = {}) => new Promise((resolve) => { const me = ++id
 await new Promise((r) => ws.addEventListener("open", r))
 await new Promise((r) => setTimeout(r, 800))
 // Feed the files through the same load() path the drop zone uses, via a fetch of each served sample.
-await send("Runtime.evaluate", { expression: `Promise.all(${JSON.stringify(samples.map((s) => s.name))}.map((name, i) => fetch("/sample/" + i).then(r => r.text()).then(t => new File([t], name)))).then(files => { const dt = new DataTransfer(); for (const f of files) dt.items.add(f); document.getElementById("drop").dispatchEvent(new DragEvent("drop", { dataTransfer: dt })) })`, awaitPromise: true })
+if (viaPaste) await send("Runtime.evaluate", { expression: `fetch("/sample/0").then(r => r.text()).then(t => { const dt = new DataTransfer(); dt.setData("text/plain", t); document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true })) })`, awaitPromise: true })
+else await send("Runtime.evaluate", { expression: `Promise.all(${JSON.stringify(samples.map((s) => s.name))}.map((name, i) => fetch("/sample/" + i).then(r => r.text()).then(t => new File([t], name)))).then(files => { const dt = new DataTransfer(); for (const f of files) dt.items.add(f); document.getElementById("drop").dispatchEvent(new DragEvent("drop", { dataTransfer: dt })) })`, awaitPromise: true })
 await new Promise((r) => setTimeout(r, 800))
 const r = await send("Runtime.evaluate", { expression: `JSON.stringify({
   status: document.getElementById("status").textContent,
@@ -92,6 +95,16 @@ for (const [want, got, what] of [[wantFacts, second.facts, "facts"], [wantHeadin
     console.error(`check: the ${what} read "${got.join(" | ")}", which do not contain "${want}"`)
     chrome.kill(); server.close(); process.exit(1)
   }
+}
+if (viaPaste) {
+  const before = (await send("Runtime.evaluate", { expression: "document.getElementById('treeTitle').textContent + document.getElementById('status').textContent", returnByValue: true })).result.value
+  await send("Runtime.evaluate", { expression: `{ const dt = new DataTransfer(); dt.setData("text/plain", "not a trace"); document.getElementById("find").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true })) }` })
+  const after = (await send("Runtime.evaluate", { expression: "document.getElementById('treeTitle').textContent + document.getElementById('status').textContent", returnByValue: true })).result.value
+  if (after !== before) {
+    console.error(`check: a paste into the find box loaded it as a trace: ${after}`)
+    chrome.kill(); server.close(); process.exit(1)
+  }
+  console.log("a paste into the find box left the trace alone")
 }
 // Type into the find box and read the dimmed count.
 await send("Runtime.evaluate", { expression: `const f = document.getElementById("find"); f.value = "get_weather"; f.dispatchEvent(new Event("input"))` })

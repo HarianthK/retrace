@@ -377,5 +377,15 @@ fileBox.addEventListener("change", () => loadFiles(fileBox.files))
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over") })
 drop.addEventListener("dragleave", () => drop.classList.remove("over"))
 drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); loadFiles(e.dataTransfer.files) })
+// A trace copied out of a terminal or a log can be pasted anywhere but a text box, as can files.
+addEventListener("paste", (e) => {
+  if (e.target.closest?.("input, textarea")) return
+  const { files } = e.clipboardData
+  const text = e.clipboardData.getData("text")
+  if (!files.length && !text.trim()) return
+  e.preventDefault()
+  if (files.length) loadFiles(files)
+  else load(text, "pasted trace")
+})
 document.getElementById("sample").addEventListener("click", async () => load(await (await fetch("samples/weather-agent.json")).text(), "weather agent sample"))
 if (new URLSearchParams(location.search).has("sample")) document.getElementById("sample").click()

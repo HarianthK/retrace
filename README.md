@@ -55,7 +55,8 @@ from the span's `exception` event, in all three shapes;
 `samples/fx-agent-error.otlp.json` is a tool call that raised, written by the
 OpenTelemetry SDK's own OTLP encoder.
 
-Several files can be dropped at once, a folder of exports for instance; they
+A trace can be pasted too: copy the JSON out of a terminal or a log and press
+Ctrl+V anywhere on the page but the find box. Several files can be dropped at once, a folder of exports for instance; they
 become one list of traces, and a span that appears in two files is kept once,
 so overlapping exports do not double up. Retriever spans list the documents
 they returned with their scores. The second sample, `refund-rag.json`, is a
@@ -91,6 +92,8 @@ it also fails unless the first trace's heading contains that text, which is how
 and `--messages`, `--facts` and `--headings` for the second model call's
 conversation, its facts line and its section headings. `--exception "KeyError"`
 fails unless the first failed span shows an exception containing that text.
+`--paste` puts the first file in as pasted text instead of a drop, and fails if
+a paste into the find box loads anything.
 `node scripts/deploy.mjs` deploys to Vercel and checks the live files match.
 
 ## Notes
