@@ -159,7 +159,7 @@ function normalise(doc) {
 
 // ---- the tree ------------------------------------------------------------
 
-let spans = [], selected = null, shown = []
+let spans = [], selected = null, shown = [], ordered = []
 
 // A span matches when the text is in its name or in any attribute value.
 function matches(s, needle) {
@@ -255,6 +255,7 @@ function showTrace(id, list) {
   }))
   work.hidden = false
   shown = list
+  ordered = rows.map(([s]) => s)
   applyFind()
   select(rows[0]?.[0] ?? null)
 }
@@ -365,8 +366,27 @@ findBox.addEventListener("input", applyFind)
 findBox.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return
   const needle = findBox.value.trim().toLowerCase()
-  const first = shown.find((s) => matches(s, needle))
-  if (first) select(first)
+  step((s) => matches(s, needle), e.shiftKey ? -1 : 1)
+})
+
+// The next span in tree order that passes the test, wrapping past either end.
+function step(test, by) {
+  const n = ordered.length, at = ordered.indexOf(selected)
+  const from = at >= 0 ? at : by > 0 ? -1 : n
+  for (let i = 1; i <= n; i++) { const k = (((from + by * i) % n) + n) % n; if (test(ordered[k])) return go(k) }
+}
+function go(k) {
+  select(ordered[k])
+  tree.children[k]?.scrollIntoView({ block: "nearest" })
+}
+
+addEventListener("keydown", (e) => {
+  if (!["ArrowDown", "ArrowUp"].includes(e.key) || work.hidden || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return
+  const k = ordered.indexOf(selected) + (e.key === "ArrowDown" ? 1 : -1)
+  if (k < 0 || k >= ordered.length) return
+  e.preventDefault()
+  go(k)
 })
 async function loadFiles(list) {
   const files = [...(list || [])].filter((f) => !f.name.startsWith("."))

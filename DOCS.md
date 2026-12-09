@@ -314,3 +314,7 @@ it passes; the old code loads nothing from that file.
 Often the trace is not a file yet: it is JSON a console exporter printed into a terminal, or a block in a log or a bug report. Before, it had to be saved to a file and the file dropped in. Now a paste anywhere on the page loads it, through the same `load()` the drop zone uses, so every shape and every message is the same. Files on the clipboard, copied in a file manager, go through `loadFiles` as a drop would.
 
 A paste into a text box is left alone, so pasting a search term into the find box searches instead of replacing the trace with "This does not look like JSON". `scripts/check.mjs --paste` loads the first file as pasted text, then pastes into the find box and fails if the heading or the status changes. The old page fails it with an empty tree, and a page without the text-box guard fails the second half.
+
+## Stepping through matches
+
+Enter in the find box used to jump to the first match every time, so in a run with a dozen matching calls only the first was a key press away. Now Enter goes to the next match after the selected span and Shift+Enter to the one before, both wrapping, in the order the tree draws them (`ordered`, kept by `showTrace`). The up and down arrows move one row when focus is not in a text field, and stop at the ends rather than wrap. `check.mjs` presses Enter, Enter, Shift+Enter and Down, and works out the rows it expects from which rows are dimmed, not from the page's own stepping code. The old page fails it by landing on the first match three times.

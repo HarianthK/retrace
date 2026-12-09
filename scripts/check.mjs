@@ -110,6 +110,23 @@ if (viaPaste) {
 await send("Runtime.evaluate", { expression: `const f = document.getElementById("find"); f.value = "get_weather"; f.dispatchEvent(new Event("input"))` })
 const r3 = await send("Runtime.evaluate", { expression: `JSON.stringify({ find: document.getElementById("findCount").textContent, dimmed: document.querySelectorAll("#tree .span.dim").length })`, returnByValue: true })
 console.log(JSON.stringify(JSON.parse(r3.result.value)))
+// Enter, Enter, Shift+Enter in the find box, then Down on the page; the expected rows come from the dimming alone.
+const r6 = await send("Runtime.evaluate", { expression: `(() => {
+  const f = document.getElementById("find"), rows = [...document.querySelectorAll("#tree .span")]
+  const on = () => rows.findIndex((r) => r.classList.contains("on"))
+  const press = (target, key, shiftKey = false) => target.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }))
+  const hits = rows.flatMap((r, i) => (r.classList.contains("dim") ? [] : [i]))
+  const start = on(); press(f, "Enter"); const a = on(); press(f, "Enter"); const b = on(); press(f, "Enter", true); const c = on()
+  press(document.body, "ArrowDown"); const d = on()
+  return JSON.stringify({ hits, start, a, b, c, d })
+})()`, returnByValue: true })
+const nav = JSON.parse(r6.result.value)
+const after = (i) => nav.hits.find((h) => h > i) ?? nav.hits[0]
+if (nav.hits.length < 2 || nav.a !== after(nav.start) || nav.b !== after(nav.a) || nav.c !== nav.a || nav.d !== nav.c + 1) {
+  console.error(`check: stepping through matches went wrong: ${JSON.stringify(nav)}`)
+  chrome.kill(); server.close(); process.exit(1)
+}
+console.log(`Enter, Shift+Enter and Down moved through rows ${nav.a}, ${nav.b}, ${nav.c}, ${nav.d}`)
 // If a second trace exists, open it and read the retriever span.
 await send("Runtime.evaluate", { expression: `document.querySelectorAll("#traces button")[1]?.click(); [...document.querySelectorAll("#tree .span")].find(r => r.querySelector(".kind").textContent === "RETRIEVER")?.click()` })
 const r4 = await send("Runtime.evaluate", { expression: `JSON.stringify({ detail: document.querySelector("#detail h2").textContent, headings: [...document.querySelectorAll("#detail h3")].map(h => h.textContent), docs: [...document.querySelectorAll("#detail .msg .role")].map(d => d.textContent) })`, returnByValue: true })

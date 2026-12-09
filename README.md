@@ -72,9 +72,10 @@ the same way and shown next to the tokens, and each model call shows its own.
 `samples/openlit-openai.json` came from OpenLIT 1.45.0 driving two OpenAI calls.
 
 The find box above the tree searches span names and every attribute value,
-messages included, dims the spans that do not match, and Enter jumps to the
-first one that does. In a long agent run that is how you get from "which call
-mentioned the refund" to the call.
+messages included, and dims the spans that do not match. Enter jumps to the
+next span that does and Shift+Enter to the one before, wrapping at the ends. In
+a long agent run that is how you get from "which call mentioned the refund" to
+each call in turn. Outside the box, the up and down arrows walk the tree.
 
 ## Running it
 
