@@ -159,7 +159,7 @@ function normalise(doc) {
 
 // ---- the tree ------------------------------------------------------------
 
-let spans = [], selected = null, shown = [], ordered = []
+let spans = [], selected = null, shown = [], ordered = [], depths = [], folded = new Set()
 
 // A span matches when the text is in its name or in any attribute value.
 function matches(s, needle) {
@@ -245,6 +245,7 @@ function showTrace(id, list) {
   tree.replaceChildren(...rows.map(([s, depth]) => {
     const kind = kindOf(s)
     const row = el("div", { class: "span", style: `padding-left:${6 + depth * 16}px`, onclick: () => select(s) },
+      byParent.get(s.id)?.length ? el("button", { type: "button", class: "fold", "aria-expanded": "true", "aria-label": `Fold ${s.name}`, onclick: (e) => { e.stopPropagation(); fold(s, !folded.has(s)) } }) : el("span"),
       el("span", { class: "kind", style: `background:${KIND_COLOR[kind] || "var(--other)"}`, text: kind }),
       el("span", { class: "name" }, s.status === "ERROR" ? el("b", { text: "! " }) : "", s.name),
       el("span", { class: "time", text: took(s) }),
@@ -256,6 +257,9 @@ function showTrace(id, list) {
   work.hidden = false
   shown = list
   ordered = rows.map(([s]) => s)
+  depths = rows.map(([, depth]) => depth)
+  folded = new Set()
+  applyFold()
   applyFind()
   select(rows[0]?.[0] ?? null)
 }
@@ -376,15 +380,53 @@ function step(test, by) {
   for (let i = 1; i <= n; i++) { const k = (((from + by * i) % n) + n) % n; if (test(ordered[k])) return go(k) }
 }
 function go(k) {
+  // A match inside a folded span opens the folds above it.
+  for (let i = k - 1, d = depths[k]; i >= 0 && d > 0; i--) if (depths[i] < d) { d = depths[i]; folded.delete(ordered[i]) }
+  applyFold()
   select(ordered[k])
   tree.children[k]?.scrollIntoView({ block: "nearest" })
 }
 
+// Rows under a folded span are hidden; a span with children carries a button that folds them.
+function applyFold() {
+  let cut = Infinity
+  ordered.forEach((s, k) => {
+    const row = tree.children[k]
+    if (depths[k] <= cut) cut = Infinity
+    row.hidden = depths[k] > cut
+    if (!row.hidden && folded.has(s)) cut = depths[k]
+    const button = row.querySelector(".fold")
+    button?.setAttribute("aria-expanded", String(!folded.has(s)))
+    button?.setAttribute("aria-label", `${folded.has(s) ? "Unfold" : "Fold"} ${s.name}`)
+  })
+}
+function fold(s, on) {
+  const k = ordered.indexOf(s)
+  if (on === folded.has(s) || !(depths[k + 1] > depths[k])) return false
+  if (on) folded.add(s); else folded.delete(s)
+  applyFold()
+  // Folding away the selected span selects the one that hid it.
+  if (tree.children[ordered.indexOf(selected)]?.hidden) select(s)
+  return true
+}
+
+// Up and down walk the rows on show; left folds or goes to the parent, right unfolds or goes to the first child.
 addEventListener("keydown", (e) => {
-  if (!["ArrowDown", "ArrowUp"].includes(e.key) || work.hidden || e.altKey || e.ctrlKey || e.metaKey) return
+  if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key) || work.hidden || e.altKey || e.ctrlKey || e.metaKey) return
   if (e.target.closest?.("input, textarea, select, [contenteditable]")) return
-  const k = ordered.indexOf(selected) + (e.key === "ArrowDown" ? 1 : -1)
-  if (k < 0 || k >= ordered.length) return
+  const at = ordered.indexOf(selected)
+  let k = -1
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const by = e.key === "ArrowDown" ? 1 : -1
+    for (k = at + by; k >= 0 && k < ordered.length && tree.children[k].hidden; k += by);
+  } else if (e.key === "ArrowLeft") {
+    if (fold(selected, true)) return e.preventDefault()
+    for (k = at - 1; k >= 0 && depths[k] >= depths[at]; k--);
+  } else {
+    if (fold(selected, false)) return e.preventDefault()
+    if (depths[at + 1] > depths[at]) k = at + 1
+  }
+  if (at < 0 || k < 0 || k >= ordered.length) return
   e.preventDefault()
   go(k)
 })

@@ -42,14 +42,18 @@
   .find input:focus { outline: 1px solid var(--accent); }
   .find small { color: var(--muted); white-space: nowrap; }
   .span.dim { opacity: 0.35; }
-  .span { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 8px; cursor: pointer; }
+  .span { display: grid; grid-template-columns: 1.5em auto 1fr auto; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 8px; cursor: pointer; }
+  .span[hidden] { display: none; }
+  .fold { padding: 0; border: 0; background: none; color: var(--muted); width: 100%; align-self: stretch; min-height: 24px; line-height: 1; }
+  .fold::before { content: "\25BE"; }
+  .fold[aria-expanded="false"]::before { content: "\25B8"; }
   .span:hover { background: rgb(255 255 255 / 0.04); }
   .span.on { background: rgb(88 166 255 / 0.12); }
   .kind { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 6px; color: #0b0f14; min-width: 4.5em; text-align: center; }
   .span .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .span .name b { color: var(--bad); font-weight: 600; }
   .span .time { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
-  .bar { grid-column: 2 / span 2; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.06); position: relative; }
+  .bar { grid-column: 3 / span 2; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.06); position: relative; }
   .bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); opacity: 0.8; }
 
   .facts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }

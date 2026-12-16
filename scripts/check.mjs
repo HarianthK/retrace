@@ -127,6 +127,41 @@ if (nav.hits.length < 2 || nav.a !== after(nav.start) || nav.b !== after(nav.a) 
   chrome.kill(); server.close(); process.exit(1)
 }
 console.log(`Enter, Shift+Enter and Down moved through rows ${nav.a}, ${nav.b}, ${nav.c}, ${nav.d}`)
+// Folding: Left on the root hides the rest and Right brings it back. Where a span below the root has
+// children, its button hides them, Down skips them and Left on its child comes back up to it.
+// A find match inside a fold opens it. Each step that goes wrong is named.
+const r7 = await send("Runtime.evaluate", { expression: `(() => {
+  const f = document.getElementById("find"); f.value = ""; f.dispatchEvent(new Event("input"))
+  const rows = [...document.querySelectorAll("#tree .span")], depth = rows.map((r) => parseInt(r.style.paddingLeft))
+  const on = () => rows.findIndex((r) => r.classList.contains("on")), shown = () => rows.filter((r) => r.offsetParent).length
+  const press = (target, key) => target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }))
+  const bad = []
+  rows[0].click(); press(document.body, "ArrowLeft")
+  if (shown() !== 1 || on() !== 0 || rows[0].querySelector(".fold").getAttribute("aria-expanded") !== "false") bad.push("Left on the root")
+  press(document.body, "ArrowRight")
+  if (shown() !== rows.length) bad.push("Right on the root")
+  const mid = rows.findIndex((r, i) => i > 0 && depth[i + 1] > depth[i])
+  if (mid > 0) {
+    const end = rows.findIndex((r, i) => i > mid && depth[i] <= depth[mid]), size = (end < 0 ? rows.length : end) - mid - 1
+    rows[mid + 1].click(); rows[mid].querySelector(".fold").click()
+    if (shown() !== rows.length - size || on() !== mid) bad.push("folding row " + mid)
+    press(document.body, "ArrowDown")
+    if (on() !== (end < 0 ? mid : end)) bad.push("Down past the fold")
+    rows[mid].querySelector(".fold").click(); rows[mid + 1].click(); press(document.body, "ArrowLeft")
+    if (on() !== mid) bad.push("Left on a leaf")
+  }
+  rows[0].click(); press(document.body, "ArrowLeft"); f.value = rows.at(-1).querySelector(".name").lastChild.textContent; f.dispatchEvent(new Event("input")); press(f, "Enter")
+  if (shown() !== rows.length || on() <= 0) bad.push("find inside a fold")
+  f.value = ""; f.dispatchEvent(new Event("input"))
+  return JSON.stringify({ rows: rows.length, mid, bad })
+})()`, returnByValue: true })
+if (!r7.result.value) { console.error("check: the folding script failed", JSON.stringify(r7.exceptionDetails ?? r7)); chrome.kill(); server.close(); process.exit(1) }
+const fold = JSON.parse(r7.result.value)
+if (fold.bad.length) {
+  console.error(`check: folding went wrong: ${fold.bad.join(", ")}`)
+  chrome.kill(); server.close(); process.exit(1)
+}
+console.log(`folding works on ${fold.rows} rows${fold.mid > 0 ? `, row ${fold.mid}'s subtree included` : ""}`)
 // If a second trace exists, open it and read the retriever span.
 await send("Runtime.evaluate", { expression: `document.querySelectorAll("#traces button")[1]?.click(); [...document.querySelectorAll("#tree .span")].find(r => r.querySelector(".kind").textContent === "RETRIEVER")?.click()` })
 const r4 = await send("Runtime.evaluate", { expression: `JSON.stringify({ detail: document.querySelector("#detail h2").textContent, headings: [...document.querySelectorAll("#detail h3")].map(h => h.textContent), docs: [...document.querySelectorAll("#detail .msg .role")].map(d => d.textContent) })`, returnByValue: true })

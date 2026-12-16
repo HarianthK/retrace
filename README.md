@@ -77,6 +77,12 @@ next span that does and Shift+Enter to the one before, wrapping at the ends. In
 a long agent run that is how you get from "which call mentioned the refund" to
 each call in turn. Outside the box, the up and down arrows walk the tree.
 
+A span with children has a small arrow that folds them away, so a long agent
+run can be read one step at a time. Left folds the selected span, or moves to
+its parent when it is already folded or has no children; Right unfolds it, or
+moves to its first child. Up and down skip what is folded, and a find match
+inside a fold opens the folds above it.
+
 ## Running it
 
 Static files, no build. Open the folder from any local web server; the sample
@@ -94,7 +100,10 @@ and `--messages`, `--facts` and `--headings` for the second model call's
 conversation, its facts line and its section headings. `--exception "KeyError"`
 fails unless the first failed span shows an exception containing that text.
 `--paste` puts the first file in as pasted text instead of a drop, and fails if
-a paste into the find box loads anything.
+a paste into the find box loads anything. Every run also folds and unfolds the
+tree with the keys and the buttons; `scripts/fixtures/nested-tool.json`, the
+weather run with its tool call moved under the first model call, gives it a
+subtree below the root to fold.
 `node scripts/deploy.mjs` deploys to Vercel and checks the live files match.
 
 ## Notes

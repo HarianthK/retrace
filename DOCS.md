@@ -318,3 +318,11 @@ A paste into a text box is left alone, so pasting a search term into the find bo
 ## Stepping through matches
 
 Enter in the find box used to jump to the first match every time, so in a run with a dozen matching calls only the first was a key press away. Now Enter goes to the next match after the selected span and Shift+Enter to the one before, both wrapping, in the order the tree draws them (`ordered`, kept by `showTrace`). The up and down arrows move one row when focus is not in a text field, and stop at the ends rather than wrap. `check.mjs` presses Enter, Enter, Shift+Enter and Down, and works out the rows it expects from which rows are dimmed, not from the page's own stepping code. The old page fails it by landing on the first match three times.
+
+## Folding the tree
+
+An agent run of a few hundred spans is a long list, and most of it is detail under a step you have already understood. Each span with children now has an arrow button, and the keys work as a tree view's do in most file browsers: Left folds the selected span, or goes to its parent when there is nothing to fold; Right unfolds it, or goes to its first child.
+
+The rows stay in one flat list in tree order, with each row's depth kept beside it. A row is hidden when some span above it is folded, which one pass finds: walking down, a folded row that is itself shown sets a cut at its depth, and every following row deeper than the cut is hidden until one comes back up to it. Up and down skip hidden rows. Folding away the selected span selects the span that hid it, so the selection is never invisible. The find box still searches every span, and jumping to a match inside a fold opens each fold above it, since a match you cannot see is no use.
+
+`.span` is a grid, and an author's `display: grid` beats the browser's own `[hidden] { display: none }`, so hidden rows needed their own rule. The check reads what is drawn, `offsetParent`, rather than the `hidden` property, and so catches that rule going missing; it also catches Down walking into a fold and a match not opening one. The arrow fills the row's height and 24 pixels of width, so it is a fair target on a phone.
