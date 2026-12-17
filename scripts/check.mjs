@@ -20,6 +20,8 @@ const wantHeadings = args.includes("--headings") ? args.splice(args.indexOf("--h
 const wantException = args.includes("--exception") ? args.splice(args.indexOf("--exception"), 2)[1] : null
 // --paste: the first file goes in as pasted text instead of a drop, and a paste into the find box must not load.
 const viaPaste = args.includes("--paste") ? (args.splice(args.indexOf("--paste"), 1), true) : false
+// --find: what to type into the find box; it must match at least two spans of the first trace.
+const findText = args.includes("--find") ? args.splice(args.indexOf("--find"), 2)[1] : "get_weather"
 // --rows N: the first trace's tree must show exactly N spans.
 const wantRows = args.includes("--rows") ? Number(args.splice(args.indexOf("--rows"), 2)[1]) : null
 // Each file is read here, from any path, so a file outside this folder works and a missing
@@ -107,7 +109,7 @@ if (viaPaste) {
   console.log("a paste into the find box left the trace alone")
 }
 // Type into the find box and read the dimmed count.
-await send("Runtime.evaluate", { expression: `const f = document.getElementById("find"); f.value = "get_weather"; f.dispatchEvent(new Event("input"))` })
+await send("Runtime.evaluate", { expression: `const f = document.getElementById("find"); f.value = ${JSON.stringify(findText)}; f.dispatchEvent(new Event("input"))` })
 const r3 = await send("Runtime.evaluate", { expression: `JSON.stringify({ find: document.getElementById("findCount").textContent, dimmed: document.querySelectorAll("#tree .span.dim").length })`, returnByValue: true })
 console.log(JSON.stringify(JSON.parse(r3.result.value)))
 // Enter, Enter, Shift+Enter in the find box, then Down on the page; the expected rows come from the dimming alone.
@@ -118,11 +120,11 @@ const r6 = await send("Runtime.evaluate", { expression: `(() => {
   const hits = rows.flatMap((r, i) => (r.classList.contains("dim") ? [] : [i]))
   const start = on(); press(f, "Enter"); const a = on(); press(f, "Enter"); const b = on(); press(f, "Enter", true); const c = on()
   press(document.body, "ArrowDown"); const d = on()
-  return JSON.stringify({ hits, start, a, b, c, d })
+  return JSON.stringify({ hits, start, a, b, c, d, last: rows.length - 1 })
 })()`, returnByValue: true })
 const nav = JSON.parse(r6.result.value)
 const after = (i) => nav.hits.find((h) => h > i) ?? nav.hits[0]
-if (nav.hits.length < 2 || nav.a !== after(nav.start) || nav.b !== after(nav.a) || nav.c !== nav.a || nav.d !== nav.c + 1) {
+if (nav.hits.length < 2 || nav.a !== after(nav.start) || nav.b !== after(nav.a) || nav.c !== nav.a || nav.d !== Math.min(nav.c + 1, nav.last)) {
   console.error(`check: stepping through matches went wrong: ${JSON.stringify(nav)}`)
   chrome.kill(); server.close(); process.exit(1)
 }

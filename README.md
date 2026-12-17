@@ -100,7 +100,9 @@ and `--messages`, `--facts` and `--headings` for the second model call's
 conversation, its facts line and its section headings. `--exception "KeyError"`
 fails unless the first failed span shows an exception containing that text.
 `--paste` puts the first file in as pasted text instead of a drop, and fails if
-a paste into the find box loads anything. Every run also folds and unfolds the
+a paste into the find box loads anything. The find steps search for
+`get_weather` unless `--find` names another text, which must match at least two
+spans; `wrapped-llm.json` uses `--find ChatCompletion`. Every run also folds and unfolds the
 tree with the keys and the buttons; `scripts/fixtures/nested-tool.json`, the
 weather run with its tool call moved under the first model call, gives it a
 subtree below the root to fold.
