@@ -58,7 +58,7 @@ OpenTelemetry SDK's own OTLP encoder.
 A trace can be pasted too: copy the JSON out of a terminal or a log and press
 Ctrl+V anywhere on the page but the find box. Several files can be dropped at once, a folder of exports for instance; they
 become one list of traces, and a span that appears in two files is kept once,
-so overlapping exports do not double up. Retriever spans list the documents
+so overlapping exports do not double up. A message with an image shows it as `[image]` and its address; an image sent inline as a `data:` URL is only measured, since printing it would bury the conversation. Retriever spans list the documents
 they returned with their scores. The second sample, `refund-rag.json`, is a
 retrieval run exported the same way as the first.
 
@@ -99,7 +99,7 @@ it also fails unless the first trace's heading contains that text, which is how
 and `--messages`, `--facts` and `--headings` for the second model call's
 conversation, its facts line and its section headings. `--exception "KeyError"`
 fails unless the first failed span shows an exception containing that text.
-`--paste` puts the first file in as pasted text instead of a drop, and fails if
+`scripts/fixtures/image-message.json` has a link and an inline image to check that with `--messages`. `--paste` puts the first file in as pasted text instead of a drop, and fails if
 a paste into the find box loads anything. The find steps search for
 `get_weather` unless `--find` names another text, which must match at least two
 spans; `wrapped-llm.json` uses `--find ChatCompletion`. Every run also folds and unfolds the

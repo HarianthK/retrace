@@ -38,8 +38,8 @@ const server = http.createServer((req, res) => {
   try { res.setHeader("content-type", file.endsWith(".js") ? "text/javascript" : file.endsWith(".json") ? "application/json" : "text/html"); res.end(readFileSync(join(ROOT, file))) }
   catch { res.statusCode = 404; res.end() }
 }).listen(4178)
-const CHROME = "C:/Users/HARIANTH/AppData/Local/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-win64/chrome-headless-shell.exe"
-const chrome = spawn(CHROME, ["--headless", "--disable-gpu", "--remote-debugging-port=9334", "http://localhost:4178/"], { stdio: "ignore" })
+const CHROME = process.env.CHROME || "C:/Users/HARIANTH/AppData/Local/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-win64/chrome-headless-shell.exe"
+const chrome = spawn(CHROME, ["--headless", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=9334", "http://localhost:4178/"], { stdio: "ignore" })
 await new Promise((r) => setTimeout(r, 1500))
 const targets = await (await fetch("http://localhost:9334/json")).json()
 const ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl)

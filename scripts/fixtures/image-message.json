@@ -1,0 +1,90 @@
+[
+ {
+  "name": "chain",
+  "context": {
+   "trace_id": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "span_id": "0x1111111111111111",
+   "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": null,
+  "start_time": "2026-10-07T10:00:00.000000Z",
+  "end_time": "2026-10-07T10:00:00.090000Z",
+  "status": {
+   "status_code": "UNSET"
+  },
+  "attributes": {
+   "openinference.span.kind": "CHAIN"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+   "attributes": {
+    "service.name": "fixture"
+   },
+   "schema_url": ""
+  }
+ },
+ {
+  "name": "ChatOpenAI",
+  "context": {
+   "trace_id": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "span_id": "0x2222222222222222",
+   "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "0x1111111111111111",
+  "start_time": "2026-10-07T10:00:00.005000Z",
+  "end_time": "2026-10-07T10:00:00.040000Z",
+  "status": {
+   "status_code": "UNSET"
+  },
+  "attributes": {
+   "openinference.span.kind": "LLM",
+   "llm.input_messages.0.message.role": "user",
+   "llm.input_messages.0.message.contents.0.message_content.type": "text",
+   "llm.input_messages.0.message.contents.0.message_content.text": "What is in this picture?",
+   "llm.input_messages.0.message.contents.1.message_content.type": "image",
+   "llm.input_messages.0.message.contents.1.message_content.image.image.url": "https://example.com/cat.png"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+   "attributes": {
+    "service.name": "fixture"
+   },
+   "schema_url": ""
+  }
+ },
+ {
+  "name": "ChatOpenAI",
+  "context": {
+   "trace_id": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "span_id": "0x3333333333333333",
+   "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "0x1111111111111111",
+  "start_time": "2026-10-07T10:00:00.045000Z",
+  "end_time": "2026-10-07T10:00:00.085000Z",
+  "status": {
+   "status_code": "UNSET"
+  },
+  "attributes": {
+   "openinference.span.kind": "LLM",
+   "llm.input_messages.0.message.role": "user",
+   "llm.input_messages.0.message.contents.0.message_content.type": "text",
+   "llm.input_messages.0.message.contents.0.message_content.text": "What is in this picture?",
+   "llm.input_messages.0.message.contents.1.message_content.type": "image",
+   "llm.input_messages.0.message.contents.1.message_content.image.image.url": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+   "attributes": {
+    "service.name": "fixture"
+   },
+   "schema_url": ""
+  }
+ }
+]

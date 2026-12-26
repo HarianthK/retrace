@@ -326,3 +326,18 @@ An agent run of a few hundred spans is a long list, and most of it is detail und
 The rows stay in one flat list in tree order, with each row's depth kept beside it. A row is hidden when some span above it is folded, which one pass finds: walking down, a folded row that is itself shown sets a cut at its depth, and every following row deeper than the cut is hidden until one comes back up to it. Up and down skip hidden rows. Folding away the selected span selects the span that hid it, so the selection is never invisible. The find box still searches every span, and jumping to a match inside a fold opens each fold above it, since a match you cannot see is no use.
 
 `.span` is a grid, and an author's `display: grid` beats the browser's own `[hidden] { display: none }`, so hidden rows needed their own rule. The check reads what is drawn, `offsetParent`, rather than the `hidden` property, and so catches that rule going missing; it also catches Down walking into a fold and a match not opening one. The arrow fills the row's height and 24 pixels of width, so it is a fair target on a phone.
+
+## Images in a message
+
+OpenInference writes a picture sent to a model as a content block of type
+`image`, with its address in `message_content.image.image.url`. Only `type` and
+`text` were read, so such a block came out as an empty box between the question
+and the answer, and a conversation about a photo looked as if the photo had
+never been sent. The block now reads `[image] https://...`. A `data:` URL, which
+is the whole file in base64, shows only its media type and its length, because
+printing it would push the rest of the conversation off the screen.
+
+`scripts/fixtures/image-message.json` has two model calls in the OpenInference
+shape, the second with an inline PNG. `--find ChatOpenAI --messages "[image] data:image/png;base64, 132 characters"`
+passes. Two breakages each fail it: the image URL attribute not being read, and
+a `data:` URL printed in full.

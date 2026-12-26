@@ -279,16 +279,19 @@ function messages(attrs, prefix) {
     let mm
     if (rest === "role") msg.role = v
     else if (rest === "content") msg.content = v
-    else if ((mm = rest.match(/^contents\.(\d+)\.message_content\.(type|text)$/))) (msg.contents[+mm[1]] ??= {})[mm[2]] = v
+    else if ((mm = rest.match(/^contents\.(\d+)\.message_content\.(type|text|image\.image\.url)$/))) (msg.contents[+mm[1]] ??= {})[mm[2]] = v
     else if ((mm = rest.match(/^tool_calls\.(\d+)\.tool_call\.(.+)$/))) (msg.tool_calls[+mm[1]] ??= {})[mm[2]] = v
     else if (rest === "tool_call_id") msg.tool_call_id = v
   }
   return out.filter(Boolean)
 }
 
+// An image block shows its address; an inline data: image is only measured, not printed.
+const imageNote = (url) => (url.startsWith("data:") ? `[image] ${url.slice(0, url.indexOf(",") + 1)} ${url.length.toLocaleString("en")} characters` : `[image] ${url}`)
+
 function messageBlock(msg) {
   const node = el("div", { class: `msg ${msg.role}` }, el("div", { class: "role", text: msg.role || "message" }))
-  for (const c of msg.contents.filter(Boolean)) node.append(el("div", { class: c.type === "reasoning" ? "reasoning" : "", text: c.text ?? "" }))
+  for (const c of msg.contents.filter(Boolean)) node.append(el("div", { class: c.type === "reasoning" ? "reasoning" : "", text: c["image.image.url"] != null ? imageNote(c["image.image.url"]) : c.text ?? "" }))
   if (msg.content) node.append(el("div", { text: msg.content }))
   for (const t of msg.tool_calls.filter(Boolean)) node.append(el("div", { class: "call", text: `${t["function.name"] ?? "tool"}(${t["function.arguments"] ?? ""})` }))
   return node
