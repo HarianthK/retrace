@@ -123,6 +123,10 @@ function fromGenAI(a) {
           set(`${at}.contents.${c}.message_content.type`, p.type === "reasoning" ? "reasoning" : "text")
           set(`${at}.contents.${c++}.message_content.text`, text(p.type === "tool_call_response" ? p.response : p.content))
           if (p.id) set(`${at}.tool_call_id`, p.id)
+        } else if ((p.type === "uri" || p.type === "blob") && p.modality === "image" && (p.uri || p.content)) {
+          // A picture by address, or inline as base64; shown as an OpenInference image block is.
+          set(`${at}.contents.${c}.message_content.type`, "image")
+          set(`${at}.contents.${c++}.message_content.image.image.url`, p.type === "uri" ? p.uri : `data:${p.mime_type || "image/png"};base64,${p.content}`)
         } else if (p.type === "tool_call") {
           set(`${at}.tool_calls.${t}.tool_call.function.name`, p.name)
           set(`${at}.tool_calls.${t++}.tool_call.function.arguments`, text(p.arguments))

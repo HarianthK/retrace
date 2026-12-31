@@ -341,3 +341,9 @@ printing it would push the rest of the conversation off the screen.
 shape, the second with an inline PNG. `--find ChatOpenAI --messages "[image] data:image/png;base64, 132 characters"`
 passes. Two breakages each fail it: the image URL attribute not being read, and
 a `data:` URL printed in full.
+
+## Images in OpenTelemetry's GenAI messages
+
+The GenAI message format has its own picture parts: `uri` with an address in `uri`, and `blob` with the file as base64 in `content`, each carrying a `modality` and a `mime_type`. Only text, reasoning, tool calls and tool results were read, so a message with a photo showed only its words. A part with the image modality is now turned into the same image block OpenInference uses, so it reads `[image] https://...`, and a blob becomes a `data:` URL from its media type and shows only its length.
+
+`scripts/fixtures/genai-image.json` has a message with text, an address and a blob. `--find ChatOpenAI --messages "[image] https://example.com/cat.jpg[image] data:image/png;base64, 118 c"` passes; the 118 is the length of the data URL as counted in Python, not by the page. Not reading blobs, printing the raw base64 without its `data:` prefix, and not reading addresses each fail it.
